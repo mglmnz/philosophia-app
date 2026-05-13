@@ -4,6 +4,7 @@ import { z } from "zod";
 import { streamChat } from "@/lib/agent/stream";
 import { checkRateLimit, chargeTokens } from "@/lib/ratelimit/upstash";
 import type { SkillId } from "@/lib/prompts";
+import { env } from "@/lib/env";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -28,8 +29,10 @@ export async function POST(req: NextRequest) {
   }
   const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "0.0.0.0";
 
-  const rl = await checkRateLimit(ip);
-  if (!rl.success) return new Response("Rate limited", { status: 429 });
+  if (!env.DEV_BYPASS_ON) {
+    const rl = await checkRateLimit(ip);
+    if (!rl.success) return new Response("Rate limited", { status: 429 });
+  }
 
   let body: z.infer<typeof Body>;
   try {
@@ -52,7 +55,7 @@ export async function POST(req: NextRequest) {
           signal: req.signal,
         })) {
           send(chunk.type, chunk.data);
-          if (chunk.type === "usage") {
+          if (chunk.type === "usage" && !env.DEV_BYPASS_ON) {
             const u = chunk.data as { input_tokens: number; output_tokens: number };
             const ok = await chargeTokens(ip, u.input_tokens + u.output_tokens);
             charged = true;
@@ -62,7 +65,7 @@ export async function POST(req: NextRequest) {
       } catch (err) {
         console.error("[chat] stream error:", err);
         try { send("error", { message: "Server error during generation." }); } catch { /* controller may be closed if client aborted */ }
-        if (!charged) {
+        if (!charged && !env.DEV_BYPASS_ON) {
           // Fail-safe charge: assume worst-case max_tokens spent so abusers
           // can't burn credits by repeatedly aborting mid-stream.
           await chargeTokens(ip, 4096).catch(() => {});
