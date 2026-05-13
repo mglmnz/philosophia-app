@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { ThemeToggle } from "@/components/theme/ThemeToggle";
 
 const TABS = [
   { href: "/inquiry",  label: "Inquiry"  },
@@ -11,7 +12,7 @@ const TABS = [
 export function SkillNav() {
   const path = usePathname();
   return (
-    <nav className="flex gap-1 border-b px-4">
+    <nav className="flex items-center gap-1 border-b px-4">
       {TABS.map((t) => (
         <Link key={t.href} href={t.href}
           className={`px-3 py-2 text-sm border-b-2 -mb-px ${
@@ -20,7 +21,10 @@ export function SkillNav() {
           {t.label}
         </Link>
       ))}
-      <Link href="/" className="ml-auto px-3 py-2 text-sm text-muted-foreground">Home</Link>
+      <div className="ml-auto flex items-center gap-1">
+        <Link href="/" className="px-3 py-2 text-sm text-muted-foreground">Home</Link>
+        <ThemeToggle />
+      </div>
     </nav>
   );
 }

@@ -1,9 +1,11 @@
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
+import { ThemeToggle } from "@/components/theme/ThemeToggle";
 
 export default function Landing() {
   return (
     <main className="min-h-dvh flex flex-col">
+      <div className="absolute top-3 right-3"><ThemeToggle /></div>
       <section className="flex-1 flex flex-col items-center justify-center px-6 text-center max-w-2xl mx-auto">
         <h1 className="text-5xl font-serif tracking-tight mb-4">Philosophia</h1>
         <p className="text-lg text-muted-foreground mb-10">
