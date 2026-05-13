@@ -44,17 +44,29 @@ export async function POST(req: NextRequest) {
       const send = (event: string, data: unknown) => {
         controller.enqueue(encoder.encode(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`));
       };
+      let charged = false;
       try {
-        for await (const chunk of streamChat({ skill: body.skill as SkillId, history: body.history })) {
+        for await (const chunk of streamChat({
+          skill: body.skill as SkillId,
+          history: body.history,
+          signal: req.signal,
+        })) {
           send(chunk.type, chunk.data);
           if (chunk.type === "usage") {
             const u = chunk.data as { input_tokens: number; output_tokens: number };
             const ok = await chargeTokens(ip, u.input_tokens + u.output_tokens);
+            charged = true;
             if (!ok) send("budget_exceeded", null);
           }
         }
       } catch (err) {
-        send("error", { message: String((err as Error).message ?? err) });
+        console.error("[chat] stream error:", err);
+        try { send("error", { message: "Server error during generation." }); } catch { /* controller may be closed if client aborted */ }
+        if (!charged) {
+          // Fail-safe charge: assume worst-case max_tokens spent so abusers
+          // can't burn credits by repeatedly aborting mid-stream.
+          await chargeTokens(ip, 4096).catch(() => {});
+        }
       } finally {
         controller.close();
       }
@@ -66,6 +78,7 @@ export async function POST(req: NextRequest) {
       "Content-Type": "text/event-stream",
       "Cache-Control": "no-cache, no-transform",
       Connection: "keep-alive",
+      "X-Accel-Buffering": "no",
     },
   });
 }

@@ -12,17 +12,21 @@ export interface ChatTurn {
 export async function* streamChat(opts: {
   skill: SkillId;
   history: ChatTurn[];
+  signal?: AbortSignal;
 }): AsyncGenerator<{ type: string; data: unknown }, void, unknown> {
   const skill = getSkill(opts.skill);
   if (!skill) throw new Error(`Unknown skill: ${opts.skill}`);
 
-  const stream = getClient().messages.stream({
-    model: pickModel(opts.skill),
-    max_tokens: 4096,
-    system: skill.systemPrompt,
-    tools: TOOLS,
-    messages: opts.history.map((t) => ({ role: t.role, content: t.content })),
-  });
+  const stream = getClient().messages.stream(
+    {
+      model: pickModel(opts.skill),
+      max_tokens: 4096,
+      system: skill.systemPrompt,
+      tools: TOOLS,
+      messages: opts.history.map((t) => ({ role: t.role, content: t.content })),
+    },
+    opts.signal ? { signal: opts.signal } : undefined,
+  );
 
   for await (const event of stream) {
     if (event.type === "content_block_delta" && event.delta.type === "text_delta") {
