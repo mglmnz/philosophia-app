@@ -1,7 +1,8 @@
-import { describe, it, expect, beforeEach } from "vitest";
+import { describe, it, expect, beforeEach, vi } from "vitest";
 
 describe("env", () => {
   beforeEach(() => {
+    vi.resetModules();
     delete process.env.ANTHROPIC_API_KEY;
     delete process.env.TURNSTILE_SECRET;
     delete process.env.UPSTASH_REDIS_REST_URL;
