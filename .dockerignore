@@ -1,0 +1,10 @@
+node_modules
+.next
+.git
+.gitignore
+.env*
+README.md
+tests
+playwright.config.ts
+playwright-report
+test-results
